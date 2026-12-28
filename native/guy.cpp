@@ -1915,7 +1915,7 @@ void Guy::getHurtBoxes(std::vector<HurtBox> *pOutHurtBoxes, std::vector<HurtBox>
     }
 }
 
-void Guy::getHitBoxes(std::vector<HitBox> *pOutHitBoxes, std::vector<RenderBox> *pOutRenderBoxes, hitBoxType typeFilter, hitBoxType typeExclude)
+void Guy::getHitBoxes(std::vector<HitBox> *pOutHitBoxes, std::vector<RenderBox> *pOutRenderBoxes, hitBoxType typeFilter, hitBoxType typeExclude, bool includeInactive)
 {
     if (!pCurrentAction) {
         return;
@@ -1931,7 +1931,7 @@ void Guy::getHitBoxes(std::vector<HitBox> *pOutHitBoxes, std::vector<RenderBox> 
         if (typeExclude != none && hitBoxKey.type == typeExclude) {
             continue;
         }
-        if (hitBoxKey.startFrame > currentFrame || hitBoxKey.endFrame <= currentFrame) {
+        if (!includeInactive && (hitBoxKey.startFrame > currentFrame || hitBoxKey.endFrame <= currentFrame)) {
             continue;
         }
 
@@ -2108,7 +2108,7 @@ bool Guy::Push(Guy *pOtherGuy)
     // Arjun pillars are visual/attack objects and do not obstruct movement.
     auto pillar = [](Guy *g) {
         int id=g->getCurrentAction();
-        return g->isProjectile && g->pCharData->charID==34 && (id==1008||id==1009||id==1010||id==1014||id==1015||id==1016);
+        return g->pParent && g->pCharData->charID==34 && (id==1008||id==1009||id==1010||id==1014||id==1015||id==1016);
     };
     if (die || pOtherGuy->die || pillar(this) || pillar(pOtherGuy)) return false;
 
@@ -6677,6 +6677,13 @@ void Guy::NextAction(bool didTrigger, bool didBranch, bool bElide)
         if (currentAction != nextAction) {
             prevAction = currentAction;
             currentAction = nextAction;
+            // Replace the previous pillar only when the new pillar is set.
+            if (pParent && pCharData->charID==34 && (currentAction==1010 || currentAction==1016)) {
+                for(auto old : pParent->dc.minions) {
+                    int id=old->getCurrentAction();
+                    if(old!=this && (id==1010 || id==1016)) old->die=true;
+                }
+            }
             std::string prefix = "current action ";
             if (bElide) prefix = "nvm! " + prefix;
             log (logTransitions, prefix + std::to_string(currentAction));
@@ -7833,15 +7840,6 @@ void Guy::DoShotKey(Action *pAction, int frameID, bool preHit)
 
             // spawn new guy
             Guy *pNewGuy = new Guy(*this, posOffsetX, posOffsetY, shotKey.actionId, shotKey.styleIdx, true);
-            if (pCharData->charID==34 && (shotKey.actionId==1008||shotKey.actionId==1009||shotKey.actionId==1014||shotKey.actionId==1015)) {
-                auto &shots=(pParent?static_cast<Guy*>(pParent):this)->dc.minions;
-                std::vector<Guy*> pillars;
-                for(auto m:shots) {
-                    int id=m->getCurrentAction();
-                    if(!m->die && (id==1008||id==1009||id==1010||id==1014||id==1015||id==1016)) pillars.push_back(m);
-                }
-                while(pillars.size()>=2){pillars.front()->die=true;pillars.erase(pillars.begin());}
-            }
             pNewGuy->setLogTransitions(false);
             pNewGuy->setLogTriggers(false);
             pNewGuy->setLogUnknowns(false);
