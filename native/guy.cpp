@@ -2491,7 +2491,7 @@ bool Guy::WorldPhysics(bool onlyFloor, bool projBoundaries)
                 bool attackerUsesBoneOffset = locked && pAttacker && pAttacker->boneOffsetActive && !pAttacker->ignoreCornerPushback && !pAttacker->pendingUnlockHit;
                 // screen
                 // Allow deliberate walking to reach the stage wall in training.
-                bool freeWalk = gameMode==Training && !pParent && (currentAction==13 || currentAction==15);
+                bool freeWalk = gameMode==Training && !pParent;
                 if (pOpponent && !ignoreScreenPush && !attackerUsesBoneOffset && !freeWalk) {
                     if (screenCenterX != -maxScreenCenterDisplacement && xForScreen <= screenCenterX - maxPlayerDistance) {
                         pushX = -(xForScreen - (screenCenterX - maxPlayerDistance));
