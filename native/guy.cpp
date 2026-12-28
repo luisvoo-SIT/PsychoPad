@@ -2105,6 +2105,12 @@ int Guy::getFrameMeterColorIndex() {
 bool Guy::Push(Guy *pOtherGuy)
 {
     if ( !pOtherGuy ) return false;
+    // Arjun pillars are visual/attack objects and do not obstruct movement.
+    auto pillar = [](Guy *g) {
+        int id=g->getCurrentAction();
+        return g->isProjectile && g->pCharData->charID==34 && (id==1008||id==1009||id==1010||id==1014||id==1015||id==1016);
+    };
+    if (die || pOtherGuy->die || pillar(this) || pillar(pOtherGuy)) return false;
 
     // might need to put this at the end if we find ordering difference, but convenient for now
     for (GuyRef minion : pOtherGuy->getMinions()) {
@@ -7827,6 +7833,15 @@ void Guy::DoShotKey(Action *pAction, int frameID, bool preHit)
 
             // spawn new guy
             Guy *pNewGuy = new Guy(*this, posOffsetX, posOffsetY, shotKey.actionId, shotKey.styleIdx, true);
+            if (pCharData->charID==34 && (shotKey.actionId==1008||shotKey.actionId==1009||shotKey.actionId==1014||shotKey.actionId==1015)) {
+                auto &shots=(pParent?static_cast<Guy*>(pParent):this)->dc.minions;
+                std::vector<Guy*> pillars;
+                for(auto m:shots) {
+                    int id=m->getCurrentAction();
+                    if(!m->die && (id==1008||id==1009||id==1010||id==1014||id==1015||id==1016)) pillars.push_back(m);
+                }
+                while(pillars.size()>=2){pillars.front()->die=true;pillars.erase(pillars.begin());}
+            }
             pNewGuy->setLogTransitions(false);
             pNewGuy->setLogTriggers(false);
             pNewGuy->setLogUnknowns(false);
