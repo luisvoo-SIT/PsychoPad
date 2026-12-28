@@ -289,6 +289,7 @@ public:
 
     int getCurrentAction() { return currentAction; }
     Action *getCurrentActionPtr() { return pCurrentAction; }
+    bool getPillarAnchor(float &x, float &y);
     int getCurrentFrame() { return currentFrame; }
     void setAction(int actionID, int actionFrame) {
         currentAction = actionID;

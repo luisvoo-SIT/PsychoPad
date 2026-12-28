@@ -194,10 +194,7 @@ static jint tick(JNIEnv* e,jint held,jint edge,jint mode,jfloatArray buffer,jobj
      // The final setup tick also creates the persistent pillar.
      if(forming&&frame>=length)continue;
      float x=m->getPosX().f(), y=m->getPosY().f();
-     if(!forming){
-      std::vector<HitBox> boxes;m->getHitBoxes(&boxes,nullptr,none,none,true);
-      for(auto &h:boxes) if(h.type==hit||h.type==projectile||h.type==domain){x=h.box.x.f()+h.box.w.f()*.5f;y=h.box.y.f();break;}
-     }
+     m->getPillarAnchor(x,y);
      cue(forming?1:2,side,x,y,frame,length);
     }
    }else if(character==26){

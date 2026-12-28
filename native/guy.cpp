@@ -1747,6 +1747,26 @@ void Guy::DoTriggers(int fluffFrameBias)
     dc.setDeferredTriggerIDs = keptDeferredTriggerIDs;
 }
 
+bool Guy::getPillarAnchor(float &x, float &y)
+{
+    int id=getCurrentAction();
+    Action *action=(id==1008||id==1009)?FindMove(1010,styleInstall):
+                   (id==1014||id==1015)?FindMove(1016,styleInstall):pCurrentAction;
+    if(!action)return false;
+    for(auto &key:action->hitBoxKeys) {
+        if(key.type!=hit && key.type!=projectile)continue;
+        for(auto rect:key.rects) {
+            Fixed ox=posX+((key.offsetX+posOffsetX)*direction);
+            if(key.flags & fixed_position)ox=moveStartPos+key.offsetX*direction;
+            Fixed oy=posY+posOffsetY+key.offsetY;
+            Box box=rectToBox(rect,ox,oy,direction.i());
+            x=box.x.f()+box.w.f()*.5f;y=box.y.f();
+            return true;
+        }
+    }
+    return false;
+}
+
 Box Guy::rectToBox(Rect *pRect, Fixed offsetX, Fixed offsetY, int dir)
 {
     Box outBox;
@@ -2470,7 +2490,9 @@ bool Guy::WorldPhysics(bool onlyFloor, bool projBoundaries)
                 bool useBoneOffset = boneOffsetActive && !ignoreCornerPushback && !pendingUnlockHit && pOpponent && pOpponent->locked;
                 bool attackerUsesBoneOffset = locked && pAttacker && pAttacker->boneOffsetActive && !pAttacker->ignoreCornerPushback && !pAttacker->pendingUnlockHit;
                 // screen
-                if (pOpponent && !ignoreScreenPush && !attackerUsesBoneOffset) {
+                // Allow deliberate walking to reach the stage wall in training.
+                bool freeWalk = gameMode==Training && !pParent && (currentAction==13 || currentAction==15);
+                if (pOpponent && !ignoreScreenPush && !attackerUsesBoneOffset && !freeWalk) {
                     if (screenCenterX != -maxScreenCenterDisplacement && xForScreen <= screenCenterX - maxPlayerDistance) {
                         pushX = -(xForScreen - (screenCenterX - maxPlayerDistance));
                         onLeftScreenWall = true;
