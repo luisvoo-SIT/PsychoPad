@@ -95,12 +95,29 @@ JNI(command)(JNIEnv*,jclass,jint code){
  if(code==4){sim.reset();snapshot.reset();}
  return 1;
 }
+static void enforceSinglePillar(Simulation *sim) {
+  // Keep one set pillar per Arjun. Setup objects can coexist until placement.
+  for(auto owner:sim->simGuys) {
+   if(owner->getCharData()->charID!=34)continue;
+   Guy *keep=nullptr;
+   for(auto m:owner->getMinions()) {
+    int id=m->getCurrentAction();
+    if(!m->isMarkedForRemoval() && (id==1010||id==1016) &&
+       (!keep || m->getUniqueID()>keep->getUniqueID()))keep=m;
+   }
+   if(keep)for(auto m:owner->getMinions()) {
+    int id=m->getCurrentAction();
+    if(m!=keep && (id==1010||id==1016))m->removePillar();
+   }
+  }
+}
 static jint tick(JNIEnv* e,jint held,jint edge,jint mode,jfloatArray buffer,jobject reversals){
  if(!sim)return -1;
  try{
   int oldHits[]={sim->simGuys[0]->getComboHits(),sim->simGuys[1]->getComboHits()};
   sim->currentFrameEvents.clear();
   sim->RunFrame();
+  enforceSinglePillar(sim.get());
   auto a=sim->simGuys[0],b=sim->simGuys[1];
   int pad=addPressBits(held,previous)|((edge&1008)<<6);
   a->Input(pad);previous=held;
@@ -185,6 +202,7 @@ static jint tick(JNIEnv* e,jint held,jint edge,jint mode,jfloatArray buffer,jobj
    int character=owner->getCharData()->charID;
    if(character==34){
     for(auto m:owner->getMinions()){
+     if(m->isMarkedForRemoval())continue;
      int id=m->getCurrentAction(),frame=m->getCurrentFrame();
      bool forming=id==1008||id==1009||id==1014||id==1015;
      if(!forming&&id!=1010&&id!=1016)continue;
